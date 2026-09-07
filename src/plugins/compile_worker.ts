@@ -9,7 +9,16 @@ function handleLocal(pathString: string, root: string) {
 		const o = { encoding: "UTF-8" };
 		// hack for compiler imports to work (do not change)
 		const p = path.resolve(root, pathString);
-		
+
+		// Confine imports to the workspace root. Solidity `import` targets come from
+		// the file being compiled, so an absolute path or one containing `..` would
+		// otherwise let a contract read files from anywhere on disk.
+		const rootDir = path.resolve(root);
+		const rel = path.relative(rootDir, p);
+		if (rel.startsWith("..") || path.isAbsolute(rel)) {
+			throw new Error(`import "${pathString}" resolves outside of the workspace root and was refused`);
+		}
+
 		const content = fs.readFileSync(p, o);
 		return content;
 	} catch (error) {
@@ -76,7 +85,7 @@ process.on("message", async m => {
 				if (err) {
 					console.error(err);
 					// @ts-ignore
-					process.send({ error: e });
+					process.send({ error: err });
 				} else {
 					console.log("compiling with remote version ", newSolc.version());
 					try {
