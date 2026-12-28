@@ -40,7 +40,8 @@ export default class WalletConnect extends Plugin {
     this.emit("disconnect")
     this.provider.connector.on("display_uri", (err, payload) => {
       const uri = payload.params[0];
-      this.print(`Connect to wallet with URI: ${uri}`)
+      // Pairing URIs can contain session secrets; show only the QR prompt.
+      this.print(`Connect to wallet using the QR prompt`)
       this.call("vscodeudapp" as any, "qr", uri);
     });
 
